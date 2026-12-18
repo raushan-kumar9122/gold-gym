@@ -1,0 +1,6 @@
+{
+  "name": "Gold's Gym Dhanbad",
+  "description": "Premium header and navigation section for Gold's Gym Dhanbad.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

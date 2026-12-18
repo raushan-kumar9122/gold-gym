@@ -1,0 +1,203 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Montserrat", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-heading: "Montserrat", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-body: "Poppins", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --color-gold-yellow: #FFDE00;
+  --color-gold-black: #080808;
+  --color-gold-secondary: #111111;
+  --color-gold-card: #191919;
+  --color-gold-grey: #242424;
+  --color-gold-light: #F3F3F3;
+  --color-gold-muted: #B8B8B8;
+}
+
+:root {
+  --cms-primary: #FFDE00;
+  --cms-secondary: #111111;
+  --cms-bg: #080808;
+  --cms-section-bg: #111111;
+  --cms-card-bg: #191919;
+  --cms-heading: #FFFFFF;
+  --cms-paragraph: #B8B8B8;
+  --cms-link: #FFDE00;
+  --cms-btn-bg: #FFDE00;
+  --cms-btn-text: #080808;
+  --cms-btn-hover: #FFE83D;
+  --cms-header-bg: #080808;
+  --cms-footer-bg: #080808;
+  --cms-border: rgba(255, 255, 255, 0.08);
+  --cms-overlay: rgba(8, 8, 8, 0.85);
+  --cms-font-heading: "Montserrat", ui-sans-serif, system-ui, sans-serif;
+  --cms-font-body: "Poppins", ui-sans-serif, system-ui, sans-serif;
+  --cms-h1-size: 64px;
+  --cms-h2-size: 42px;
+  --cms-h3-size: 22px;
+  --cms-p-size: 15px;
+  --cms-btn-size: 12px;
+  --cms-font-weight: 800;
+  --cms-line-height: 1.7;
+  --cms-letter-spacing: -0.02em;
+}
+
+@layer base {
+  html {
+    font-family: var(--cms-font-heading);
+    background-color: var(--cms-bg);
+    color: var(--cms-heading);
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--cms-bg);
+    color: var(--cms-heading);
+    overflow-x: hidden;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--cms-font-heading);
+    text-wrap: balance;
+  }
+}
+
+.font-heading {
+  font-family: var(--cms-font-heading);
+}
+
+.font-body {
+  font-family: var(--cms-font-body);
+}
+
+/* Live Dynamic Theme Bridge for Published & Previewed Public Website Pages */
+.cms-public-root[data-cms-custom-theme="true"] {
+  background-color: var(--cms-bg);
+  color: var(--cms-heading);
+}
+
+.cms-public-root[data-cms-custom-theme="true"] .bg-\[\#080808\] {
+  background-color: var(--cms-bg);
+}
+
+.cms-public-root[data-cms-custom-theme="true"] .bg-\[\#111111\] {
+  background-color: var(--cms-section-bg);
+}
+
+.cms-public-root[data-cms-custom-theme="true"] .bg-\[\#191919\] {
+  background-color: var(--cms-card-bg);
+}
+
+.cms-public-root[data-cms-custom-theme="true"] .bg-\[\#FFDE00\] {
+  background-color: var(--cms-btn-bg);
+  color: var(--cms-btn-text);
+}
+
+.cms-public-root[data-cms-custom-theme="true"] .hover\:bg-\[\#FFE83D\]:hover {
+  background-color: var(--cms-btn-hover);
+}
+
+.cms-public-root[data-cms-custom-theme="true"] .text-\[\#FFDE00\] {
+  color: var(--cms-primary);
+}
+
+.cms-public-root[data-cms-custom-theme="true"] .border-\[\#FFDE00\],
+.cms-public-root[data-cms-custom-theme="true"] .border-\[\#FFDE00\]\/80,
+.cms-public-root[data-cms-custom-theme="true"] .border-\[\#FFDE00\]\/75,
+.cms-public-root[data-cms-custom-theme="true"] .border-\[\#FFDE00\]\/65,
+.cms-public-root[data-cms-custom-theme="true"] .border-\[\#FFDE00\]\/55 {
+  border-color: var(--cms-primary);
+}
+
+.cms-public-root[data-cms-custom-theme="true"] .text-\[\#B8B8B8\] {
+  color: var(--cms-paragraph);
+}
+
+.cms-public-root[data-cms-custom-theme="true"] h1,
+.cms-public-root[data-cms-custom-theme="true"] h2,
+.cms-public-root[data-cms-custom-theme="true"] h3 {
+  font-weight: var(--cms-font-weight);
+  letter-spacing: var(--cms-letter-spacing);
+}
+
+.cms-public-root[data-cms-custom-typography="true"] h1 {
+  font-size: clamp(2rem, 4.8vw, var(--cms-h1-size));
+}
+
+.cms-public-root[data-cms-custom-typography="true"] h2 {
+  font-size: clamp(1.65rem, 3.4vw, var(--cms-h2-size));
+}
+
+.cms-public-root[data-cms-custom-typography="true"] p {
+  font-size: var(--cms-p-size);
+  line-height: var(--cms-line-height);
+}
+
+/* Rich text rendered inside CMS sections */
+.cms-rich-text ul {
+  list-style-type: disc;
+  padding-left: 1.35rem;
+  margin-top: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.cms-rich-text ol {
+  list-style-type: decimal;
+  padding-left: 1.35rem;
+  margin-top: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.cms-rich-text a {
+  color: var(--cms-link);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@keyframes heroSlowZoom {
+  0% {
+    transform: scale(1);
+  }
+  100% {
+    transform: scale(1.06);
+  }
+}
+
+.animate-hero-zoom {
+  animation: heroSlowZoom 18s ease-out forwards;
+}
+
+@keyframes whatsappRingPulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.45;
+  }
+  70% {
+    transform: scale(1.28);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.28);
+    opacity: 0;
+  }
+}
+
+.animate-whatsapp-pulse {
+  animation: whatsappRingPulse 2.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .animate-hero-zoom,
+  .animate-whatsapp-pulse {
+    animation: none;
+  }
+}

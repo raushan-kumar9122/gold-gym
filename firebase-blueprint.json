@@ -1,0 +1,350 @@
+{
+  "entities": {
+    "CmsDocument": {
+      "title": "CMS Document",
+      "description": "Structured CMS configuration or page document stored separately for published and draft states.",
+      "type": "object",
+      "properties": {
+        "docType": {
+          "type": "string",
+          "enum": [
+            "site",
+            "theme",
+            "typography",
+            "header",
+            "footer",
+            "contact",
+            "seo",
+            "page",
+            "services",
+            "memberships",
+            "gallery"
+          ],
+          "maxLength": 32
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["published", "draft"],
+          "maxLength": 16
+        },
+        "version": {
+          "type": "integer"
+        },
+        "payload": {
+          "type": "object",
+          "description": "Structured native Firestore map representing the CMS module or page sections."
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["docType", "slug", "status", "version", "payload", "updatedBy", "updatedAt", "createdAt"]
+    },
+    "MediaAsset": {
+      "title": "Media Library Asset",
+      "description": "Image or video asset metadata managed in the Gold's Gym Dhanbad CMS Media Library.",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": ["image", "video"],
+          "maxLength": 16
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "altText": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "url": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "thumbnailUrl": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "mimeType": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "fileSize": {
+          "type": "integer"
+        },
+        "focalPosition": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "assignedTargets": {
+          "type": "array",
+          "description": "Bounded list of website section assignments (max 20)."
+        },
+        "uploadedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["kind", "title", "category", "url", "uploadedBy", "createdAt", "updatedAt"]
+    },
+    "WebsiteEnquiry": {
+      "title": "Website Enquiry",
+      "description": "Visitor enquiry submitted through Contact Us, Membership, or Services forms (strictly admin-readable PII).",
+      "type": "object",
+      "properties": {
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "mobile": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 20
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "interestedIn": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "preferredVisitDate": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "status": {
+          "type": "string",
+          "enum": ["New", "Contacted", "Follow-up", "Converted", "Closed"],
+          "maxLength": 24
+        },
+        "internalNotes": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["fullName", "mobile", "interestedIn", "source", "status", "createdAt", "updatedAt"]
+    },
+    "ContentRevision": {
+      "title": "Content Revision",
+      "description": "Versioned snapshot of CMS content for revision history and rollback.",
+      "type": "object",
+      "properties": {
+        "targetDocId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "docType": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "snapshot": {
+          "type": "object",
+          "description": "Native Firestore map storing the saved CMS state."
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["targetDocId", "docType", "label", "snapshot", "createdBy", "createdAt"]
+    },
+    "AdminActivityLog": {
+      "title": "Admin Activity Log",
+      "description": "Immutable audit record of administrative CMS actions.",
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "target": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "details": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "actorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "actorEmail": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["action", "target", "actorUid", "actorEmail", "createdAt"]
+    },
+    "AdminProfile": {
+      "title": "Admin Profile",
+      "description": "Private administrator profile preferences and role record.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "maxLength": 24
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "role", "createdAt", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "Admin Allowlist Record",
+      "description": "Trusted administrator allowlist entry keyed by Firebase UID.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "grantedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "grantedBy", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/cms_published/{docId}": {
+      "schema": { "$ref": "#/entities/CmsDocument" },
+      "description": "Published website configuration, theme, typography, header, footer, pages, services, memberships, gallery, contact info, and SEO settings readable by public visitors and writable only by verified admins."
+    },
+    "/cms_drafts/{docId}": {
+      "schema": { "$ref": "#/entities/CmsDocument" },
+      "description": "Unpublished draft workspace documents accessible strictly to verified administrators."
+    },
+    "/media_library/{mediaId}": {
+      "schema": { "$ref": "#/entities/MediaAsset" },
+      "description": "Uploaded and external image/video asset catalog accessible strictly to verified administrators."
+    },
+    "/enquiries/{enquiryId}": {
+      "schema": { "$ref": "#/entities/WebsiteEnquiry" },
+      "description": "Publicly creatable visitor enquiries with strict validation; readable, updatable, and deletable strictly by verified administrators."
+    },
+    "/content_revisions/{revisionId}": {
+      "schema": { "$ref": "#/entities/ContentRevision" },
+      "description": "Admin-only revision history snapshots for CMS pages, theme, and backup restore."
+    },
+    "/admin_activity_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AdminActivityLog" },
+      "description": "Immutable admin audit log entries readable and creatable strictly by verified administrators."
+    },
+    "/admin_profiles/{uid}": {
+      "schema": { "$ref": "#/entities/AdminProfile" },
+      "description": "Private administrator profiles restricted strictly to verified administrators."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Trusted administrator allowlist controlled exclusively by the bootstrapped owner admin."
+    }
+  }
+}

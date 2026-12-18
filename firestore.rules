@@ -1,0 +1,438 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net — default deny all unspecified paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Global Hardened Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwnerAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'raushancomputer441@gmail.com' ||
+        request.auth.token.email == 'roadydigital@gmail.com'
+      );
+    }
+
+    function isAdmin() {
+      return isOwnerAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isNonEmptyString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    // 3. Entity Validation Blueprints
+    function isValidCmsDocument(data, expectedStatus) {
+      return data.keys().hasAll([
+          'docType',
+          'slug',
+          'status',
+          'version',
+          'payload',
+          'updatedBy',
+          'updatedAt',
+          'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'docType',
+          'slug',
+          'status',
+          'version',
+          'payload',
+          'updatedBy',
+          'updatedAt',
+          'createdAt'
+        ]) &&
+        data.docType is string &&
+        data.docType in [
+          'site',
+          'theme',
+          'typography',
+          'header',
+          'footer',
+          'contact',
+          'seo',
+          'page',
+          'services',
+          'memberships',
+          'gallery'
+        ] &&
+        isValidId(data.slug) &&
+        data.slug.size() <= 64 &&
+        data.status is string &&
+        data.status == expectedStatus &&
+        data.version is int &&
+        data.version >= 1 &&
+        data.version <= 100000 &&
+        data.payload is map &&
+        isNonEmptyString(data.updatedBy, 1, 128) &&
+        data.updatedAt is timestamp &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidMediaAsset(data) {
+      return data.keys().hasAll([
+          'kind',
+          'title',
+          'category',
+          'url',
+          'uploadedBy',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'kind',
+          'title',
+          'altText',
+          'description',
+          'category',
+          'url',
+          'thumbnailUrl',
+          'mimeType',
+          'fileSize',
+          'focalPosition',
+          'assignedTargets',
+          'uploadedBy',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.kind is string &&
+        data.kind in ['image', 'video'] &&
+        isNonEmptyString(data.title, 1, 160) &&
+        isOptionalString(data, 'altText', 240) &&
+        isOptionalString(data, 'description', 600) &&
+        isNonEmptyString(data.category, 1, 64) &&
+        isNonEmptyString(data.url, 1, 1000) &&
+        isOptionalString(data, 'thumbnailUrl', 1000) &&
+        isOptionalString(data, 'mimeType', 80) &&
+        (!('fileSize' in data) || (data.fileSize is int && data.fileSize >= 0 && data.fileSize <= 104857600)) &&
+        isOptionalString(data, 'focalPosition', 40) &&
+        (!('assignedTargets' in data) || (
+          data.assignedTargets is list &&
+          data.assignedTargets.size() <= 20 &&
+          (data.assignedTargets.size() == 0 || (data.assignedTargets[0] is string && data.assignedTargets[0].size() <= 80))
+        )) &&
+        isNonEmptyString(data.uploadedBy, 1, 128) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidWebsiteEnquiry(data) {
+      return data.keys().hasAll([
+          'fullName',
+          'mobile',
+          'interestedIn',
+          'source',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'fullName',
+          'mobile',
+          'email',
+          'interestedIn',
+          'preferredVisitDate',
+          'message',
+          'source',
+          'status',
+          'internalNotes',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isNonEmptyString(data.fullName, 2, 120) &&
+        isNonEmptyString(data.mobile, 10, 20) &&
+        isOptionalString(data, 'email', 160) &&
+        isNonEmptyString(data.interestedIn, 2, 120) &&
+        isOptionalString(data, 'preferredVisitDate', 32) &&
+        isOptionalString(data, 'message', 1500) &&
+        isNonEmptyString(data.source, 1, 64) &&
+        data.status is string &&
+        data.status in ['New', 'Contacted', 'Follow-up', 'Converted', 'Closed'] &&
+        isOptionalString(data, 'internalNotes', 2000) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidContentRevision(data) {
+      return data.keys().hasAll([
+          'targetDocId',
+          'docType',
+          'label',
+          'snapshot',
+          'createdBy',
+          'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'targetDocId',
+          'docType',
+          'label',
+          'snapshot',
+          'createdBy',
+          'createdAt'
+        ]) &&
+        isValidId(data.targetDocId) &&
+        data.targetDocId.size() <= 64 &&
+        isNonEmptyString(data.docType, 1, 32) &&
+        isNonEmptyString(data.label, 1, 160) &&
+        data.snapshot is map &&
+        isNonEmptyString(data.createdBy, 1, 128) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidActivityLog(data) {
+      return data.keys().hasAll([
+          'action',
+          'target',
+          'actorUid',
+          'actorEmail',
+          'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'action',
+          'target',
+          'details',
+          'actorUid',
+          'actorEmail',
+          'createdAt'
+        ]) &&
+        isNonEmptyString(data.action, 1, 80) &&
+        isNonEmptyString(data.target, 1, 160) &&
+        isOptionalString(data, 'details', 500) &&
+        data.actorUid is string &&
+        data.actorUid == request.auth.uid &&
+        data.actorUid.size() <= 128 &&
+        isNonEmptyString(data.actorEmail, 1, 160) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidAdminProfile(data, uid) {
+      return data.keys().hasAll([
+          'uid',
+          'displayName',
+          'email',
+          'role',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'email',
+          'role',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.uid is string &&
+        data.uid == uid &&
+        data.uid == request.auth.uid &&
+        isNonEmptyString(data.displayName, 1, 120) &&
+        isNonEmptyString(data.email, 3, 160) &&
+        data.role is string &&
+        data.role == 'admin' &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAdminRecord(data) {
+      return data.keys().hasAll(['email', 'grantedBy', 'createdAt']) &&
+        data.keys().hasOnly(['email', 'grantedBy', 'createdAt']) &&
+        isNonEmptyString(data.email, 3, 160) &&
+        data.grantedBy is string &&
+        data.grantedBy == request.auth.uid &&
+        data.grantedBy.size() <= 128 &&
+        data.createdAt is timestamp;
+    }
+
+    // 4. Collection Rules
+
+    // Published CMS content — public read for published docs only; verified admin write only
+    match /cms_published/{docId} {
+      allow get: if isValidId(docId) && (
+        resource == null || existing().status == 'published' || isAdmin()
+      );
+      allow list: if resource.data.status == 'published' || isAdmin();
+      allow create: if isSignedIn() &&
+        isValidId(docId) &&
+        isValidCmsDocument(incoming(), 'published') &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+      allow update: if isSignedIn() &&
+        isValidId(docId) &&
+        isValidCmsDocument(incoming(), 'published') &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().docType == existing().docType &&
+        incoming().slug == existing().slug &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['payload', 'version', 'updatedBy', 'updatedAt', 'status']) &&
+        isAdmin();
+      allow delete: if isSignedIn() && isValidId(docId) && isAdmin();
+    }
+
+    // Draft CMS content — strictly admin-only
+    match /cms_drafts/{docId} {
+      allow get: if isSignedIn() && isValidId(docId) && isAdmin();
+      allow list: if isSignedIn() && isAdmin();
+      allow create: if isSignedIn() &&
+        isValidId(docId) &&
+        isValidCmsDocument(incoming(), 'draft') &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+      allow update: if isSignedIn() &&
+        isValidId(docId) &&
+        isValidCmsDocument(incoming(), 'draft') &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().docType == existing().docType &&
+        incoming().slug == existing().slug &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['payload', 'version', 'updatedBy', 'updatedAt', 'status']) &&
+        isAdmin();
+      allow delete: if isSignedIn() && isValidId(docId) && isAdmin();
+    }
+
+    // Media library catalog — strictly admin-only
+    match /media_library/{mediaId} {
+      allow get: if isSignedIn() && isValidId(mediaId) && isAdmin();
+      allow list: if isSignedIn() && isAdmin();
+      allow create: if isSignedIn() &&
+        isValidId(mediaId) &&
+        isValidMediaAsset(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+      allow update: if isSignedIn() &&
+        isValidId(mediaId) &&
+        isValidMediaAsset(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'altText',
+          'description',
+          'category',
+          'url',
+          'thumbnailUrl',
+          'mimeType',
+          'fileSize',
+          'focalPosition',
+          'assignedTargets',
+          'updatedAt'
+        ]) &&
+        isAdmin();
+      allow delete: if isSignedIn() && isValidId(mediaId) && isAdmin();
+    }
+
+    // Website Enquiries — public validated create-only; PII strictly admin-readable/managed
+    match /enquiries/{enquiryId} {
+      allow get: if isSignedIn() && isValidId(enquiryId) && isAdmin();
+      allow list: if isSignedIn() && isAdmin();
+      allow create: if isValidId(enquiryId) &&
+        isValidWebsiteEnquiry(incoming()) &&
+        incoming().status == 'New' &&
+        (!('internalNotes' in incoming()) || incoming().internalNotes == '') &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isSignedIn() &&
+        isValidId(enquiryId) &&
+        isValidWebsiteEnquiry(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().fullName == existing().fullName &&
+        incoming().mobile == existing().mobile &&
+        incoming().source == existing().source &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'internalNotes', 'updatedAt']) &&
+        isAdmin();
+      allow delete: if isSignedIn() && isValidId(enquiryId) && isAdmin();
+    }
+
+    // Content Revisions — admin-only immutable history snapshots
+    match /content_revisions/{revisionId} {
+      allow get: if isSignedIn() && isValidId(revisionId) && isAdmin();
+      allow list: if isSignedIn() && isAdmin();
+      allow create: if isSignedIn() &&
+        isValidId(revisionId) &&
+        isValidContentRevision(incoming()) &&
+        incoming().createdAt == request.time &&
+        isAdmin();
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(revisionId) && isAdmin();
+    }
+
+    // Admin Activity Logs — admin-only append-only immutable audit trail
+    match /admin_activity_logs/{logId} {
+      allow get: if isSignedIn() && isValidId(logId) && isAdmin();
+      allow list: if isSignedIn() && isAdmin();
+      allow create: if isSignedIn() &&
+        isValidId(logId) &&
+        isValidActivityLog(incoming()) &&
+        incoming().createdAt == request.time &&
+        isAdmin();
+      allow update, delete: if false;
+    }
+
+    // Admin Profiles — strictly verified admin self-profile
+    match /admin_profiles/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && request.auth.uid == uid && isAdmin();
+      allow list: if false;
+      allow create: if isSignedIn() &&
+        isValidId(uid) &&
+        isValidAdminProfile(incoming(), uid) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+      allow update: if isSignedIn() &&
+        isValidId(uid) &&
+        isValidAdminProfile(incoming(), uid) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().role == existing().role &&
+        incoming().uid == existing().uid &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'updatedAt']) &&
+        isAdmin();
+      allow delete: if false;
+    }
+
+    // Trusted Admin Allowlist — exclusively owner-managed
+    match /admins/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && (request.auth.uid == uid || isOwnerAdmin());
+      allow list: if isSignedIn() && isOwnerAdmin();
+      allow create: if isSignedIn() &&
+        isValidId(uid) &&
+        isValidAdminRecord(incoming()) &&
+        incoming().createdAt == request.time &&
+        isOwnerAdmin();
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(uid) && isOwnerAdmin();
+    }
+  }
+}
