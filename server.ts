@@ -124,7 +124,7 @@ async function sendCredentialEmail(params: {
   const host = process.env.SMTP_HOST?.trim() || 'smtp.gmail.com';
   const port = Number(process.env.SMTP_PORT || 465);
   const user = process.env.SMTP_USER?.trim();
-  const pass = process.env.SMTP_PASS?.trim();
+  const pass = process.env.SMTP_PASS?.trim().replace(/\s+/g, '');
   const from = process.env.SMTP_FROM?.trim() || user;
 
   if (!user || !pass) {
@@ -755,7 +755,55 @@ async function startServer() {
     },
   );
 
-  // 7. Logout
+  // 7. Admin-only Test Email Endpoint to verify SMTP delivery to CREDENTIAL_DELIVERY_EMAIL
+  app.post(
+    '/api/admin/auth/test-email',
+    requireAdminAuth,
+    async (req: AuthenticatedRequest, res: Response) => {
+      if (!isSmtpConfigured()) {
+        res.status(503).json({
+          error:
+            'SMTP_USER and SMTP_PASS are not configured in environment secrets yet.',
+        });
+        return;
+      }
+
+      const host = process.env.SMTP_HOST?.trim() || 'smtp.gmail.com';
+      const port = Number(process.env.SMTP_PORT || 465);
+      const user = process.env.SMTP_USER!.trim();
+      const pass = process.env.SMTP_PASS!.trim().replace(/\s+/g, '');
+      const from = process.env.SMTP_FROM?.trim() || user;
+
+      try {
+        const transporter = nodemailer.createTransport({
+          host,
+          port,
+          secure: port === 465,
+          auth: { user, pass },
+        });
+
+        await transporter.sendMail({
+          from: `"Gold's Gym Dhanbad CMS" <${from}>`,
+          to: CREDENTIAL_DELIVERY_EMAIL,
+          subject: "SMTP Test Successful | Gold's Gym Dhanbad Admin CMS",
+          text: `Your Gold's Gym Dhanbad CMS server email delivery is configured properly (triggered by ${req.adminSession?.displayName || 'Admin'}).`,
+        });
+
+        res.json({
+          ok: true,
+          message: `Test email sent successfully to ${CREDENTIAL_DELIVERY_EMAIL}.`,
+        });
+      } catch (err) {
+        console.error('SMTP test email failed:', err);
+        res.status(502).json({
+          error:
+            'SMTP connection failed. Double-check SMTP_USER and your 16-character Gmail App Password in SMTP_PASS.',
+        });
+      }
+    },
+  );
+
+  // 8. Logout
   app.post('/api/admin/auth/logout', requireAdminAuth, (req: AuthenticatedRequest, res: Response) => {
     sessions.delete(req.adminSession!.tokenHash);
     res.json({ ok: true });

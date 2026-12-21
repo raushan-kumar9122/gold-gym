@@ -17,6 +17,7 @@ import {
   fetchActiveSessionsApi,
   fetchAdminAuthStatus,
   revokeSessionApi,
+  testAdminEmailDeliveryApi,
   type AuthStatusResponse,
 } from '../../cms/cmsService';
 import type { AdminSessionInfo } from '../../cms/types';
@@ -40,6 +41,7 @@ export function AdminProfileManager() {
   const [sessions, setSessions] = useState<AdminSessionInfo[]>([]);
   const [loadingSessions, setLoadingSessions] = useState(false);
   const [connectingCloud, setConnectingCloud] = useState(false);
+  const [testingEmail, setTestingEmail] = useState(false);
 
   const loadSessions = useCallback(async () => {
     if (!serverToken) return;
@@ -102,6 +104,22 @@ export function AdminProfileManager() {
       showToast('error', err instanceof Error ? err.message : 'Google Admin sign-in failed.');
     } finally {
       setConnectingCloud(false);
+    }
+  };
+
+  const handleTestEmail = async () => {
+    if (!serverToken) {
+      showToast('error', 'Active server session required to run email test.');
+      return;
+    }
+    setTestingEmail(true);
+    try {
+      const msg = await testAdminEmailDeliveryApi(serverToken);
+      showToast('success', msg);
+    } catch (err) {
+      showToast('error', err instanceof Error ? err.message : 'Test email failed.');
+    } finally {
+      setTestingEmail(false);
     }
   };
 
@@ -257,11 +275,25 @@ export function AdminProfileManager() {
             </ul>
           </div>
 
-          {!authStatus?.smtpConfigured && (
+          {authStatus?.smtpConfigured ? (
+            <button
+              type="button"
+              onClick={() => void handleTestEmail()}
+              disabled={testingEmail || !serverToken}
+              className="inline-flex items-center gap-2 rounded-[4px] border border-[#FFDE00]/50 bg-[#FFDE00]/10 px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-[#FFDE00] hover:bg-[#FFDE00]/20 cursor-pointer disabled:opacity-50"
+            >
+              {testingEmail ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Mail className="h-3.5 w-3.5" />
+              )}
+              Send Test Email to {authStatus.credentialEmail}
+            </button>
+          ) : (
             <div className="rounded-[5px] border border-amber-500/30 bg-amber-500/10 p-3.5 text-xs text-amber-200 leading-relaxed">
               Configure <code className="text-[#FFDE00]">SMTP_USER</code> and{' '}
-              <code className="text-[#FFDE00]">SMTP_PASS</code> (Gmail App Password) in environment
-              secrets to activate outgoing credential emails to{' '}
+              <code className="text-[#FFDE00]">SMTP_PASS</code> (16-char Gmail App Password) in
+              Settings → Secrets to activate outgoing credential emails to{' '}
               <strong>{authStatus?.credentialEmail || 'raushancomputer441@gmail.com'}</strong>.
             </div>
           )}

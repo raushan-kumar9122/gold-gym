@@ -677,6 +677,18 @@ export async function logoutAdminApi(token: string): Promise<void> {
   }).catch(() => undefined);
 }
 
+export async function testAdminEmailDeliveryApi(token: string): Promise<string> {
+  const res = await fetch('/api/admin/auth/test-email', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const data = (await res.json()) as { message?: string; error?: string };
+  if (!res.ok) {
+    throw new Error(data.error || 'Could not send test email.');
+  }
+  return data.message || 'Test email sent successfully.';
+}
+
 export async function uploadCmsMediaFile(
   file: File,
   bearerToken: string,

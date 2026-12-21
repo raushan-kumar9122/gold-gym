@@ -246,25 +246,39 @@ export function AdminLoginPage({ onLoginSuccess, onBackToWebsite }: AdminLoginPa
                   </div>
 
                   {!smtpConfigured && (
-                    <div className="rounded-[5px] border border-amber-500/40 bg-amber-500/10 p-3.5 text-xs leading-relaxed text-amber-200">
+                    <div className="rounded-[5px] border border-amber-500/40 bg-amber-500/10 p-4 text-xs leading-relaxed text-amber-100 space-y-2">
                       <div className="flex items-start gap-2.5">
                         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
-                        <div>
+                        <div className="space-y-1.5">
                           <p className="font-bold uppercase tracking-wider text-amber-300">
-                            Email Delivery Setup Required
+                            SMTP Email Setup Required to Send Passwords
                           </p>
-                          <p className="mt-1">
-                            To email auto-generated passwords to{' '}
-                            <strong>{credentialEmail}</strong>, add{' '}
-                            <code className="rounded bg-black/50 px-1 py-0.5 text-[#FFDE00]">
-                              SMTP_USER
-                            </code>{' '}
-                            and{' '}
-                            <code className="rounded bg-black/50 px-1 py-0.5 text-[#FFDE00]">
-                              SMTP_PASS
-                            </code>{' '}
-                            (Gmail App Password) in environment secrets. Until configured, use the{' '}
-                            <strong>Authorized Google Account</strong> button above.
+                          <p>
+                            To send auto-generated passwords directly to{' '}
+                            <strong className="text-white">{credentialEmail}</strong>, add these 2
+                            secrets in your project&apos;s <strong>Settings → Secrets</strong>:
+                          </p>
+                          <ul className="list-disc pl-4 space-y-1 text-amber-200/95">
+                            <li>
+                              <code className="rounded bg-black/60 px-1 py-0.5 text-[#FFDE00]">
+                                SMTP_USER
+                              </code>{' '}
+                              = Your Gmail address (e.g. <span className="text-white">{credentialEmail}</span>)
+                            </li>
+                            <li>
+                              <code className="rounded bg-black/60 px-1 py-0.5 text-[#FFDE00]">
+                                SMTP_PASS
+                              </code>{' '}
+                              = Your 16-character Gmail <strong>App Password</strong> (Google Account →
+                              Security → 2-Step Verification → App passwords)
+                            </li>
+                          </ul>
+                          <p className="text-amber-200/90 pt-0.5">
+                            Meanwhile, you can click{' '}
+                            <strong className="text-[#FFDE00]">
+                              Sign in with Authorized Google Account
+                            </strong>{' '}
+                            above to open the Admin Panel immediately.
                           </p>
                         </div>
                       </div>
